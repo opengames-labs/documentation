@@ -1,0 +1,52 @@
+---
+title: Configuration
+description: Environment variables for the OpenGames app and runtime.
+---
+
+Both services are configured with environment variables. They check their configuration at startup. If a value is invalid, the service refuses to start and the error names the variable.
+
+## App
+
+| Variable       | Default                        | Description                                                                                          |
+| -------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `APP_ORIGIN`   | `http://localhost:<PORT>`      | Public address of your instance, e.g. `https://games.example.com`. Origin only: no path, no trailing slash. |
+| `GAMES_ORIGIN` | not set                        | Optional separate domain for game content. Not used yet; see [Separate games domain](#separate-games-domain). |
+| `PORT`         | `6490`                         | HTTP port.                                                                                           |
+| `HOST`         | `0.0.0.0`                      | Address the server listens on.                                                                       |
+| `LOG_LEVEL`    | `info`                         | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.                                      |
+| `NODE_ENV`     | `production` in the image      | Leave at `production`.                                                                               |
+
+Always set `APP_ORIGIN` to the public address players use. The default only works for local testing.
+
+### Separate games domain
+
+Games run in a sandboxed frame inside the platform. In a single-domain setup (the default, `GAMES_ORIGIN` unset), games are fully isolated from the platform, but they can't store data in the browser. Some Unity and Godot games then reload slowly because they can't cache their files.
+
+`GAMES_ORIGIN` will let you serve game content from a second domain, e.g. `https://play.games.example.com`. Games can then cache data in the browser without access to the platform's cookies.
+
+<Callout type="info">
+  The app accepts `GAMES_ORIGIN` but doesn't use it yet. Leave it unset for now. This section will explain the DNS and
+  proxy setup once the feature works.
+</Callout>
+
+## Runtime
+
+| Variable                 | Default                          | Description                                                                         |
+| ------------------------ | -------------------------------- | ----------------------------------------------------------------------------------- |
+| `PORT`                   | `6491`                           | HTTP port for health checks and runtime requests.                                   |
+| `GAME_PORT`              | `6492`                           | Port for game traffic (WebSockets). Must differ from `PORT`.                        |
+| `HOST`                   | `0.0.0.0`                        | Address both servers listen on.                                                     |
+| `PLUGIN_CACHE_DIR`       | `/var/cache/opengames-runtime`   | Writable folder for downloaded game server code. Mount a temporary volume here.    |
+| `DRAIN_TIMEOUT_MS`       | `300000` (5 minutes)             | How long running matches may continue after a stop signal. 1 second to 1 hour.     |
+| `FORCE_DRAIN_TIMEOUT_MS` | `60000` (60 seconds)             | Time to stop remaining matches and save their state. 1 second to 1 hour.           |
+| `LOG_LEVEL`              | `info`                           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.                     |
+| `NODE_ENV`               | `production` in the image        | Leave at `production`.                                                              |
+
+If you change `DRAIN_TIMEOUT_MS` or `FORCE_DRAIN_TIMEOUT_MS`, your container stop timeout must stay longer than both added together. See [Stopping and updating](/docs/self-hosting/setup#stopping-and-updating).
+
+## Health endpoints
+
+| Endpoint   | App and runtime                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| `/healthz` | `200` while the process is running. Use it for liveness checks.                                       |
+| `/readyz`  | `200` only while the service accepts new work. The runtime returns `503` while draining. Use it for readiness checks. |

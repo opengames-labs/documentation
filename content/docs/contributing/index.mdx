@@ -1,0 +1,35 @@
+---
+title: Overview
+description: How the OpenGames platform is organized, for people who work on it.
+---
+
+This section is for **contributors**: people who work on the OpenGames platform itself. If you only want to build a game, read [Building Games](/docs/building). If you only want to run your own instance, read [Self-Hosting](/docs/self-hosting). Both need much less setup.
+
+## Repositories
+
+OpenGames is split into several repositories in the [`opengames-labs`](https://github.com/opengames-labs) organization:
+
+| Repository      | What it is                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `app`           | The platform: a Fastify modular monolith (`apps/server`) and the React SPA platform shell (`apps/web`).          |
+| `runtime`       | The authoritative game server: Fastify for HTTP and Colyseus for game traffic. It also loads server plugins.      |
+| `sdk`           | Public packages: `protocol`, `client-sdk`, `server-sdk` and `plugin-cli`. Published to npm as `@opengames-labs/*`. |
+| `unity-adapter` | The Unity WebGL Host-Bridge adapter (C# / `.jslib`).                                                               |
+| `godot-adapter` | The Godot Web Host-Bridge adapter (GDScript / `JavaScriptBridge`).                                                 |
+| `example-game`  | A reference JS/TS multiplayer game that uses the SDKs, the Plugin CLI and the release flow.                       |
+| `deployments`   | Kubernetes manifests that Flux applies to the `opengames` namespace.                                               |
+| `documentation` | This site (Fumadocs on Next.js).                                                                                   |
+
+## How the parts fit together
+
+- **`@opengames-labs/protocol` is the shared contract.** Error codes, `OpenGamesError`, error envelopes and the health/readiness schemas live there. The app and the runtime don't define their own copies.
+- **The app** serves the platform UI and API. It loads game clients in sandboxed iframes and talks to them through the Host-Bridge.
+- **The runtime** runs server plugins. It never connects to PostgreSQL, S3 or external catalog hosts directly. Downloaded plugin bundles are kept only in an ephemeral cache directory.
+- **The deployments repo** is GitOps: changes reach the cluster by merging to `main`, not through manual `kubectl apply`.
+
+## Next steps
+
+<Cards>
+  <Card title="Tech stack" href="/docs/contributing/stack" description="Languages, frameworks and tooling in each repository." />
+  <Card title="Setup" href="/docs/contributing/setup" description="Get the app and the runtime running locally, and get deployment access." />
+</Cards>

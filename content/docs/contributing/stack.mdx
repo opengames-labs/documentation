@@ -1,0 +1,82 @@
+---
+title: Tech stack
+description: Languages, frameworks and tooling used across the OpenGames repositories.
+---
+
+## Shared across the TypeScript repositories
+
+`app`, `runtime` and `sdk` use the same base tooling:
+
+| Area            | Choice                                                     |
+| --------------- | ---------------------------------------------------------- |
+| Runtime         | Node.js `>= 26`                                            |
+| Package manager | `pnpm@12.26.0`, pinned through `packageManager`, workspaces |
+| Language        | TypeScript, strict, ESM only                               |
+| Validation      | Zod (config, schemas in `@opengames-labs/protocol`)        |
+| Lint & format   | Biome (`pnpm check` runs lint, format and import sorting)  |
+| Tests           | Vitest, with tests next to the code (`*.test.ts(x)`)       |
+| Logging         | Pino                                                       |
+| License         | AGPL-3.0                                                   |
+
+## App (`app`)
+
+| Layer          | Choice                                                                        |
+| -------------- | ----------------------------------------------------------------------------- |
+| Server         | Fastify modular monolith, one vertical slice per feature in `src/features/`   |
+| API contract   | OpenAPI exported from Fastify, typed web client generated from it (`pnpm openapi:generate`) |
+| Web            | React SPA built with Vite                                                     |
+| Routing        | TanStack Router (file-based, with thin routes delegating to `src/features/*`) |
+| Data fetching  | TanStack Query                                                                |
+| UI             | Tailwind CSS v4 and shadcn/ui (components in `src/shared/ui/`)                |
+| i18n           | i18next                                                                       |
+| Web tests      | Vitest with jsdom                                                             |
+| Backing services | PostgreSQL, Valkey, Garage (S3-compatible). Managed in `deployments`        |
+| Image          | `ghcr.io/opengames-labs/app`                                                  |
+
+Conventions:
+
+- Each feature exposes its public API through its `index.ts`. Features don't import internals from sibling features.
+- Config is loaded once in `src/config/` and passed into `createApp` and the features as typed options. Features don't import it directly.
+
+## Runtime (`runtime`)
+
+| Layer          | Choice                                                                  |
+| -------------- | ----------------------------------------------------------------------- |
+| HTTP           | Fastify on `PORT` (`6491`): `/healthz`, `/readyz` and runtime routes    |
+| Game transport | Colyseus on `GAME_PORT` (`6492`): matchmaking and gameplay WebSockets   |
+| Plugins        | Server plugin bundles downloaded into `PLUGIN_CACHE_DIR` (ephemeral)    |
+| Image          | `ghcr.io/opengames-labs/runtime` (non-root, read-only root filesystem)  |
+
+The runtime moves through `starting → ready → draining → stopping → stopped`. Drain behavior is set by `DRAIN_TIMEOUT_MS` and `FORCE_DRAIN_TIMEOUT_MS`. The runtime repository's README describes the full lifecycle.
+
+## SDK (`sdk`)
+
+| Package                      | Role                                                        |
+| ---------------------------- | ----------------------------------------------------------- |
+| `@opengames-labs/protocol`   | Versioned Zod schemas and TypeScript contracts              |
+| `@opengames-labs/client-sdk` | Browser Host-Bridge and multiplayer client                  |
+| `@opengames-labs/server-sdk` | Server plugin SDK and Runtime API client                    |
+| `@opengames-labs/plugin-cli` | `opengames-plugin` CLI: validates and packs `.tgz` releases |
+
+Packages are published to npm through GitHub Actions with npm Trusted Publishing (OIDC) when a GitHub Release is created. Release tags must match the package versions (`vX.Y.Z`).
+
+## Engine adapters
+
+| Adapter         | Stack                                        |
+| --------------- | -------------------------------------------- |
+| `unity-adapter` | Unity WebGL, C# and a `.jslib` plugin        |
+| `godot-adapter` | Godot Web export, GDScript, `JavaScriptBridge` |
+
+## Infrastructure (`deployments`)
+
+| Area       | Choice                                                                  |
+| ---------- | ----------------------------------------------------------------------- |
+| Platform   | Kubernetes, namespace `opengames`                                       |
+| Delivery   | Flux (GitOps), which applies `./kubernetes` from `main`                 |
+| Secrets    | SOPS with age (`kubernetes/*.enc.yaml`)                                 |
+| Access     | WireGuard VPN and a shared kubeconfig                                   |
+| Containers | Built from a `Containerfile` in each repository                         |
+
+## Documentation (`documentation`)
+
+Fumadocs on Next.js, exported as a static site for GitHub Pages. Pages are MDX files in `content/docs/`. Like the other repositories, it uses `pnpm@12.26.0`.

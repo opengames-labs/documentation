@@ -1,0 +1,70 @@
+---
+title: Setup
+description: What to install to build and release a game for OpenGames.
+---
+
+This is everything a builder needs. You **don't** need Docker, a database or a clone of the platform repositories. Those are for [self-hosters](/docs/self-hosting) and [contributors](/docs/contributing).
+
+## Requirements
+
+- **Node.js `>= 26`.** All OpenGames packages require it.
+- **pnpm.** All commands on these pages use pnpm.
+- **Your game engine**, if you use Unity or Godot.
+
+Check your Node.js version:
+
+```bash
+node --version
+```
+
+## JavaScript / TypeScript games
+
+Install the client SDK in your game project. It connects your game to the platform through the Host-Bridge and handles multiplayer connections:
+
+```bash
+pnpm add @opengames-labs/client-sdk
+```
+
+For a multiplayer game with server-side logic, also install the server SDK. Your server plugin uses it to run inside the OpenGames Runtime:
+
+```bash
+pnpm add @opengames-labs/server-sdk
+```
+
+Both SDKs are ESM-only (`"type": "module"`) and include TypeScript types. They depend on `@opengames-labs/protocol`, the shared schemas and types. pnpm installs it automatically.
+
+## Unity games
+
+Use the Unity adapter. It connects a Unity **WebGL** build to the Host-Bridge through C# and a `.jslib` plugin.
+
+<Callout type="info">
+  The Unity adapter is not released yet. Watch
+  [opengames-labs/unity-adapter](https://github.com/opengames-labs/unity-adapter) for its first release.
+</Callout>
+
+## Godot games
+
+Use the Godot adapter. It connects a Godot **Web** export to the Host-Bridge through GDScript and `JavaScriptBridge`.
+
+<Callout type="info">
+  The Godot adapter is not released yet. Watch
+  [opengames-labs/godot-adapter](https://github.com/opengames-labs/godot-adapter) for its first release.
+</Callout>
+
+## Releasing your game
+
+Every game, whatever the engine, is released as a `.tgz` archive. The Plugin CLI (`opengames-plugin`) validates the archive and packs it. Install it as a dev dependency:
+
+```bash
+pnpm add --save-dev @opengames-labs/plugin-cli
+```
+
+Then run it with pnpm:
+
+```bash
+pnpm exec opengames-plugin
+```
+
+<Callout type="warn">
+  The CLI commands are still being built. A command reference will be added here once they are stable.
+</Callout>

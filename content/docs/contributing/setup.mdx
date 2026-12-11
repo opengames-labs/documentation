@@ -1,0 +1,132 @@
+---
+title: Setup
+description: Set up a local development environment for the OpenGames platform.
+---
+
+## Requirements
+
+- **Node.js `>= 26`**
+- **pnpm `12.26.0`.** It is pinned in each repository's `packageManager` field. If your global pnpm is a different version, pnpm downloads the pinned version and uses it automatically.
+- **Git**
+- **Docker or Podman**, to build and test the container images
+- **Unity or Godot**, only if you work on that engine adapter
+
+You only need the repositories you work on. Clone them next to each other:
+
+```bash
+git clone https://github.com/opengames-labs/app.git
+git clone https://github.com/opengames-labs/runtime.git
+git clone https://github.com/opengames-labs/sdk.git
+```
+
+## App
+
+```bash
+cd app
+cp .env.example .env        # optional, the defaults work for local development
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+`pnpm dev` starts both parts:
+
+| Process                | URL                     |
+| ---------------------- | ----------------------- |
+| Fastify server         | `http://localhost:6490` |
+| Vite dev server (web)  | `http://localhost:5173` |
+
+The backing services (PostgreSQL, Valkey and Garage) are managed in the `deployments` repository.
+
+Add a shadcn/ui component from the repository root:
+
+```bash
+pnpm --filter @opengames-labs/app-web dlx shadcn@latest add <component>
+```
+
+## Runtime
+
+```bash
+cd runtime
+cp .env.example .env        # optional
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+The HTTP server listens on `http://localhost:6491`. The Colyseus game transport uses port `6492`.
+
+## SDK
+
+```bash
+cd sdk
+pnpm install
+pnpm run build
+```
+
+## Before you open a pull request
+
+`app`, `runtime` and `sdk` use the same commands. Run them from the repository root:
+
+```bash
+pnpm typecheck        # strict TypeScript checks
+pnpm check            # Biome lint, format and import sorting
+pnpm test             # Vitest
+pnpm build            # production build
+```
+
+## Containers
+
+Each service has a `Containerfile`. Build and run the app locally:
+
+```bash
+docker build -f Containerfile -t opengames-app .
+docker run --rm -p 6490:6490 --read-only --cap-drop=ALL \
+  --security-opt=no-new-privileges:true opengames-app
+```
+
+The runtime needs writable `tmpfs` mounts for `/tmp` and its plugin cache. The runtime README has the full command.
+
+## Deployment access
+
+You only need this if you work on the `deployments` repository or debug the shared cluster.
+
+1. Get the WireGuard `.conf` file, the shared kubeconfig and the team's age key from the team.
+2. Connect to the VPN. It only allows the Kubernetes API (`6443`) and DNS (`53`).
+3. Point `kubectl` at the kubeconfig:
+
+   ```bash
+   export KUBECONFIG=~/.kube/opengames.kubeconfig
+   kubectl get pods
+   ```
+
+4. Use a port-forward to reach the app, because there is no public ingress yet:
+
+   ```bash
+   kubectl port-forward svc/opengames 8080:80
+   ```
+
+5. To edit encrypted Secrets, point SOPS at the age key:
+
+   ```bash
+   export SOPS_AGE_KEY_FILE=~/.config/sops/age/opengames.txt
+   sops kubernetes/secret.enc.yaml
+   ```
+
+<Callout type="error" title="Never commit plaintext secrets">
+  The `deployments` repository is public. Don't commit plaintext Secrets or the age private key. Change the cluster by
+  pushing to `main`: Flux overwrites manual `kubectl apply` changes on its next reconcile. The `deployments` README lists
+  the resources you may and may not commit.
+</Callout>
+
+## Documentation
+
+```bash
+cd documentation
+pnpm install
+pnpm dev
+```
+
+The site runs at `http://localhost:3000`. Pages live in `content/docs/`:
+
+- `self-hosting/` for people running their own instance
+- `building/` for game builders
+- `contributing/` for platform contributors

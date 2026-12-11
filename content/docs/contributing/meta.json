@@ -1,0 +1,7 @@
+{
+  "title": "Contributing",
+  "description": "Work on the OpenGames platform itself",
+  "icon": "Wrench",
+  "root": true,
+  "pages": ["index", "stack", "setup"]
+}
