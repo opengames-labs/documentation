@@ -1,0 +1,51 @@
+---
+title: Overview
+description: Run your own OpenGames instance and install games that others have built.
+---
+
+This section is for **self-hosters**: people who run their own OpenGames instance, for example for a group of friends, a club or a university course. You run the prebuilt container images and install games that builders have released. You don't need Node.js, pnpm or the source code.
+
+If you want to make your own games, read [Building Games](/docs/building). If you want to change the platform itself, read [Contributing](/docs/contributing).
+
+## What you run
+
+An OpenGames instance has two services and three backing services:
+
+| Component      | Image / product                    | Ports                                | Role                                                              |
+| -------------- | ---------------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| App            | `ghcr.io/opengames-labs/app`       | `6490` (HTTP)                        | The platform website and API. Players open this in their browser. |
+| Runtime        | `ghcr.io/opengames-labs/runtime`   | `6491` (HTTP), `6492` (game traffic) | Runs the server side of multiplayer games.                        |
+| Database       | PostgreSQL                         | —                                    | Platform data. Used by the app only.                              |
+| Cache          | Valkey                             | —                                    | Cache. Used by the app only.                                      |
+| Object storage | S3-compatible storage, e.g. Garage | —                                    | File storage. Used by the app only.                               |
+
+The runtime never connects to the database, the cache or the object storage. It downloads the server part of each game when it needs it and keeps it only in a temporary cache.
+
+## Image tags
+
+Both images are published to the GitHub Container Registry with the same tags:
+
+| Tag      | Example  | Meaning                                                     |
+| -------- | -------- | ----------------------------------------------------------- |
+| `X.Y.Z`  | `1.4.2`  | One exact release. Recommended: you decide when to upgrade. |
+| `X.Y`    | `1.4`    | The newest patch release of a minor version.                |
+| `X`      | `1`      | The newest release of a major version.                      |
+| `latest` | `latest` | The newest stable release.                                  |
+| `next`   | `next`   | The newest prerelease. Not for production.                  |
+
+Run the app and the runtime on the same version.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Setup"
+    href="/docs/self-hosting/setup"
+    description="Start the app and the runtime with Docker or on Kubernetes."
+  />
+  <Card
+    title="Configuration"
+    href="/docs/self-hosting/configuration"
+    description="All environment variables, with defaults."
+  />
+</Cards>

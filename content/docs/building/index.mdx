@@ -1,0 +1,39 @@
+---
+title: Overview
+description: Build games for OpenGames and publish them on the platform.
+---
+
+This section is for **builders**: people who develop games (game plugins) for OpenGames. You build your game with the OpenGames SDKs, package it with the Plugin CLI and publish the release. Anyone running an OpenGames instance can then install it.
+
+You don't need to run the platform yourself. If you want to run your own instance, read [Self-Hosting](/docs/self-hosting). If you want to change the platform itself, read [Contributing](/docs/contributing).
+
+## How a game runs on OpenGames
+
+An OpenGames game has up to two parts:
+
+- **Client:** the part that runs in the player's browser. The platform loads it in a sandboxed iframe and talks to it through the **Host-Bridge**.
+- **Server plugin:** the authoritative game logic for multiplayer games. The OpenGames Runtime downloads the plugin and runs it.
+
+<Callout type="warn" title="Malicious Plugins">
+  Plugins contain third-party code that runs on your instance and in your
+  players' browsers. OpenGames does not review, verify or endorse any plugin. If
+  you run an instance, you are responsible for checking every plugin before you
+  install it. Only install plugins from sources you trust.
+</Callout>
+
+You publish both parts as one release archive (`.tgz`), which the Plugin CLI validates and packs.
+
+## Choose your path
+
+| Your game is built with…        | You need                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| JavaScript / TypeScript         | `@opengames-labs/client-sdk`, plus `@opengames-labs/server-sdk` for multiplayer |
+| Unity (WebGL build)             | The Unity adapter (`opengames-labs/unity-adapter`)                              |
+| Godot (Web export)              | The Godot adapter (`opengames-labs/godot-adapter`)                              |
+| Any of the above, to release it | `@opengames-labs/plugin-cli`                                                    |
+
+[Setup](/docs/building/setup) explains how to install each of these.
+
+## Reference game
+
+The [`example-game`](https://github.com/opengames-labs/example-game) repository will hold a reference JavaScript/TypeScript multiplayer game. It will show the SDKs, the Plugin CLI and a release working together.

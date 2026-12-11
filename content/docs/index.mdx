@@ -1,13 +1,50 @@
 ---
-title: Hello World
-description: Your first document
+title: Start here
+description: Pick the documentation that fits what you want to do.
 ---
 
-Welcome to the docs! You can start writing documents in `/content/docs`.
-
-## What is Next?
+The documentation has three parts. Each part assumes a different setup, so start with the one that fits you.
 
 <Cards>
-  <Card title="Learn more about Next.js" href="https://nextjs.org/docs" />
-  <Card title="Learn more about Fumadocs" href="https://fumadocs.dev" />
+  <Card
+    title="Self-Hosting"
+    href="/docs/self-hosting"
+    description="You want to run OpenGames on your own server or cluster and install games that others have built. No programming needed."
+  />
+  <Card
+    title="Building Games"
+    href="/docs/building"
+    description="You want to develop a game plugin and release it. Covers the SDKs, the engine adapters and the Plugin CLI."
+  />
+  <Card
+    title="Contributing"
+    href="/docs/contributing"
+    description="You want to work on the platform itself: the app, the runtime, the SDKs or the infrastructure. Covers the tech stack and local development."
+  />
 </Cards>
+
+## Which one am I?
+
+| If you want to…                                         | Read                                  |
+| ------------------------------------------------------- | ------------------------------------- |
+| Run your own OpenGames instance for friends or a group  | [Self-Hosting](/docs/self-hosting)    |
+| Install existing games on your instance                 | [Self-Hosting](/docs/self-hosting)    |
+| Make a JavaScript or TypeScript game for OpenGames      | [Building Games](/docs/building)      |
+| Bring a Unity or Godot game to OpenGames                | [Building Games](/docs/building)      |
+| Package and release a game plugin                       | [Building Games](/docs/building)      |
+| Fix a bug or add a feature in the platform              | [Contributing](/docs/contributing)    |
+| Change the SDKs, the Plugin CLI or the engine adapters  | [Contributing](/docs/contributing)    |
+| Work on the team's deployments or these docs            | [Contributing](/docs/contributing)    |
+
+## What each setup needs
+
+| Requirement                              | Self-hosters                    | Builders                         | Contributors                     |
+| ---------------------------------------- | ------------------------------- | -------------------------------- | -------------------------------- |
+| Docker / Podman or a Kubernetes cluster  | Yes                             | No                               | To build and test containers     |
+| A domain for your instance               | Yes, for public access          | No                               | No                               |
+| PostgreSQL, Valkey, S3 storage           | Yes                             | No                               | Yes, for the app                 |
+| Node.js `>= 26`                          | No                              | Yes                              | Yes                              |
+| pnpm                                     | No                              | Yes, any recent version          | `pnpm@12.26.0` exactly           |
+| Game engine (Unity or Godot)             | No                              | Only if you use that engine      | Only if you work on that adapter |
+| Clone the platform repositories          | No                              | No                               | Yes                              |
+| Team VPN, kubeconfig, SOPS age key       | No                              | No                               | Only for the team's deployments  |

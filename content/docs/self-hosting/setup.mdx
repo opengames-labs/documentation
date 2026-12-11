@@ -1,0 +1,123 @@
+---
+title: Setup
+description: Start the OpenGames app and runtime with Docker or on Kubernetes.
+---
+
+## Requirements
+
+- **Docker or Podman** on one server, or a **Kubernetes cluster**
+- **A domain** pointing at the server, if players should reach your instance from the internet, for example `games.example.com`
+- **A reverse proxy or ingress with TLS** in front of the app, such as Caddy, Traefik or nginx
+
+You don't need Node.js, pnpm or the source code. Everything ships in the container images.
+
+## Run with Docker
+
+Choose the [release](https://github.com/opengames-labs/app/releases) you want to run and use it for both images:
+
+```bash
+OPENGAMES_VERSION=x.y.z   # replace with a real release, e.g. 1.4.2
+```
+
+Start the app. Set `APP_ORIGIN` to the public address players use:
+
+```bash
+docker run -d --name opengames-app \
+  -p 6490:6490 \
+  -e APP_ORIGIN=https://games.example.com \
+  --read-only --cap-drop=ALL --security-opt=no-new-privileges:true \
+  ghcr.io/opengames-labs/app:$OPENGAMES_VERSION
+```
+
+Start the runtime. It needs two writable temporary folders: `/tmp` and its plugin cache:
+
+```bash
+docker run -d --name opengames-runtime \
+  -p 6491:6491 -p 6492:6492 \
+  --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid \
+  --tmpfs /var/cache/opengames-runtime:rw,noexec,nosuid,mode=1777 \
+  --cap-drop=ALL --security-opt=no-new-privileges:true \
+  --stop-timeout 390 \
+  ghcr.io/opengames-labs/runtime:$OPENGAMES_VERSION
+```
+
+`--stop-timeout 390` gives running matches time to finish when you stop or update the runtime. See [Stopping and updating](#stopping-and-updating).
+
+Check that both services are up:
+
+```bash
+curl http://localhost:6490/healthz
+curl http://localhost:6491/healthz
+```
+
+Then point your reverse proxy at port `6490` of the app.
+
+## Run on Kubernetes
+
+The images work with strict Pod security settings. Both run as user `65532` with a read-only root filesystem.
+
+Use these settings for both containers:
+
+```yaml
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+```
+
+Use these probes. Use the HTTP port in both: `6490` for the app, `6491` for the runtime:
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 6491
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: 6491
+```
+
+The runtime also needs:
+
+- **Two `emptyDir` volumes**, mounted at `/tmp` and `/var/cache/opengames-runtime`.
+- **A Service exposing both ports**: `6491` for HTTP and `6492` for game traffic.
+- **`terminationGracePeriodSeconds` longer than the drain time.** With the default settings, use at least `390`. See below.
+
+```yaml
+spec:
+  terminationGracePeriodSeconds: 390
+  containers:
+    - name: runtime
+      image: ghcr.io/opengames-labs/runtime:x.y.z   # same version as the app
+      ports:
+        - { name: http, containerPort: 6491 }
+        - { name: game, containerPort: 6492 }
+      volumeMounts:
+        - { name: tmp, mountPath: /tmp }
+        - { name: plugin-cache, mountPath: /var/cache/opengames-runtime }
+  volumes:
+    - { name: tmp, emptyDir: {} }
+    - { name: plugin-cache, emptyDir: {} }
+```
+
+## Stopping and updating
+
+When the runtime receives a stop signal, it drains instead of quitting immediately:
+
+1. It reports itself as not ready (`/readyz` returns `503`), so no new matches start on it.
+2. Running matches get up to `DRAIN_TIMEOUT_MS` (default 5 minutes) to finish. Players can also pause and reconnect to another runtime.
+3. Any matches still running after that are stopped within `FORCE_DRAIN_TIMEOUT_MS` (default 60 seconds), and their final state is saved.
+
+Your stop timeout must be longer than both added together. With the defaults that is 360 seconds, so `390` leaves a safety margin. If you change the drain settings, change the stop timeout too. Otherwise Docker or Kubernetes kills the runtime before it has saved its matches.
+
+## Backing services and installing games
+
+<Callout type="info">
+  The app doesn't connect to PostgreSQL, Valkey or object storage yet, and installing games isn't available yet.
+  Builders already release games as `.tgz` archives. The steps to add them to your instance will be documented here when
+  the feature ships.
+</Callout>
