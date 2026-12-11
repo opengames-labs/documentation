@@ -1,13 +1,33 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CONTROLLER_ASCII } from "./ascii-controller-fallback";
 
 const STICK_TILT = 0.42;
 const BASE_PITCH = -0.35;
 const MAX_DRAG_PITCH = 0.9;
 
+const FALLBACK_LINES = CONTROLLER_ASCII.split("\n");
+const FALLBACK_ROWS = FALLBACK_LINES.length;
+const FALLBACK_COLS = Math.max(...FALLBACK_LINES.map((line) => line.length));
+const FALLBACK_FONT_SIZE = 2 / 0.3;
+const FALLBACK_LETTER_SPACING = -1 / FALLBACK_FONT_SIZE;
+const FALLBACK_CHAR_WIDTH = 0.6 + FALLBACK_LETTER_SPACING;
+
+function supportsWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return gl !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function AsciiController() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -17,6 +37,12 @@ export function AsciiController() {
     let cleanup = () => {};
 
     void (async () => {
+      // Without WebGL, show the static frame and skip loading three.js at all.
+      if (!supportsWebGL()) {
+        setFallback(true);
+        return;
+      }
+
       const THREE = await import("three");
       const { AsciiEffect } =
         await import("three/examples/jsm/effects/AsciiEffect.js");
@@ -210,7 +236,15 @@ export function AsciiController() {
       scene.add(pivot);
 
       // Renderer and ASCII effect. A higher resolution means more, smaller characters.
-      const renderer = keep(new THREE.WebGLRenderer({ antialias: false }));
+      // The probe above can pass while context creation still fails (e.g. a blocklisted GPU).
+      let renderer: InstanceType<typeof THREE.WebGLRenderer>;
+      try {
+        renderer = keep(new THREE.WebGLRenderer({ antialias: false }));
+      } catch {
+        for (const item of disposables) item.dispose();
+        setFallback(true);
+        return;
+      }
       const effect = new AsciiEffect(renderer, " .:-=+*#%@", {
         invert: true,
         resolution: 0.3,
@@ -330,14 +364,37 @@ export function AsciiController() {
     };
   }, []);
 
+  const boxClass =
+    "h-[320px] w-full max-w-[660px] overflow-hidden font-mono text-fd-foreground sm:h-[400px] lg:h-[460px] lg:w-[660px]";
+
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      <div
-        ref={containerRef}
-        role="img"
-        aria-label="A game controller drawn in ASCII characters. Drag to rotate it."
-        className="h-[320px] w-full max-w-[660px] cursor-grab touch-pan-y overflow-hidden font-mono text-fd-foreground active:cursor-grabbing sm:h-[400px] lg:h-[460px] lg:w-[660px]"
-      />
+      {fallback ? (
+        <div
+          role="img"
+          aria-label="A game controller drawn in ASCII characters."
+          className={`${boxClass} flex items-center justify-center select-none [container-type:size]`}
+        >
+          <pre
+            aria-hidden
+            className="m-0 leading-none"
+            style={{
+              fontFamily: "courier new, monospace",
+              letterSpacing: `${FALLBACK_LETTER_SPACING}em`,
+              fontSize: `min(${FALLBACK_FONT_SIZE}px, calc(100cqw / ${FALLBACK_COLS * FALLBACK_CHAR_WIDTH}), calc(100cqh / ${FALLBACK_ROWS}))`,
+            }}
+          >
+            {CONTROLLER_ASCII}
+          </pre>
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          role="img"
+          aria-label="A game controller drawn in ASCII characters. Drag to rotate it."
+          className={`${boxClass} cursor-grab touch-pan-y active:cursor-grabbing`}
+        />
+      )}
     </div>
   );
 }

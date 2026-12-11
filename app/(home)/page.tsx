@@ -162,6 +162,7 @@ export default function HomePage() {
               className="size-3 fill-current text-red-500"
               aria-label="love"
             />
+            by OpenGames Labs
           </span>
           <span aria-hidden>·</span>
           <a
