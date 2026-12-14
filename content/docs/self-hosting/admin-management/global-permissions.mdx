@@ -1,0 +1,29 @@
+---
+title: Global permissions
+description: The roles on your instance and what each one allows on the platform.
+---
+
+Global permissions control what a person can do on the platform itself, in every game. You don't grant them one by one: every account has exactly one **role**, and each role comes with a fixed set of global permissions.
+
+## Roles
+
+| Permission     | Allows                                             | Admin | User |
+| -------------- | -------------------------------------------------- | :---: | :--: |
+| `admin:access` | Opening the admin dashboard                        |  Yes  |  No  |
+| `users:manage` | Changing other people's roles and game permissions |  Yes  |  No  |
+| `games:manage` | Installing and uninstalling games                  |  Yes  |  No  |
+| `games:join`   | Joining and playing games                          |  Yes  | Yes  |
+
+Everyone who signs up starts as a **User**. You can't create your own roles or change what a role allows.
+
+## Changing a role
+
+To let someone manage your instance, promote them to **Admin**:
+
+1. Open the **Users** tab of the [admin dashboard](/docs/self-hosting/admin-management).
+2. Find the person, for example with the search field.
+3. Choose **Admin** in their role selector. The change applies right away.
+
+Demote someone the same way by choosing **User**. Some roles are locked; see [Locked roles](/docs/self-hosting/admin-management/user-management#locked-roles).
+
+Global permissions don't include anything inside a game. Being an admin doesn't let someone start matches or change a game's settings; for that, grant them [game permissions](/docs/self-hosting/admin-management/game-permissions).

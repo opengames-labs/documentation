@@ -11,7 +11,7 @@ You don't need to run the platform yourself. If you want to run your own instanc
 
 An OpenGames game has up to two parts:
 
-- **Client:** the part that runs in the player's browser. The platform loads it in a sandboxed iframe and talks to it through the **Host-Bridge**.
+- **Client:** the part that runs in the player's browser. The platform loads it in a sandboxed iframe and talks to it through the **Host-Bridge**. Your client connects with `initializeGameContext`; see [Connecting your game](/docs/building/game-client).
 - **Server plugin:** the authoritative game logic for multiplayer games. The OpenGames Runtime downloads the plugin and runs it.
 
 <Callout type="warn" title="Malicious Plugins">

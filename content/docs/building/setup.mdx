@@ -51,6 +51,20 @@ Use the Godot adapter. It connects a Godot **Web** export to the Host-Bridge thr
   [opengames-labs/godot-adapter](https://github.com/opengames-labs/godot-adapter) for its first release.
 </Callout>
 
+## Ports
+
+Your game doesn't open, choose or hard-code any ports. The client runs inside the platform's page, and the server plugin runs inside the OpenGames Runtime. Those two own the network ports.
+
+For reference, these are the ports an OpenGames instance uses by default:
+
+| Port   | Service | Carries                                           |
+| ------ | ------- | ------------------------------------------------- |
+| `6490` | App     | The platform's web UI and API, where your client is loaded |
+| `6491` | Runtime | Health checks and runtime HTTP requests           |
+| `6492` | Runtime | Game traffic: matchmaking and gameplay WebSockets |
+
+Instances can change these. See [Configuration](/docs/self-hosting/setup/configuration#ports).
+
 ## Releasing your game
 
 Every game, whatever the engine, is released as a `.tgz` archive. The Plugin CLI (`opengames-plugin`) validates the archive and packs it. Install it as a dev dependency:

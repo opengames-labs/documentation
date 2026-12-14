@@ -1,0 +1,149 @@
+---
+title: Connecting your game
+description: Describe your game in catalog.json and call initializeGameContext so the platform can load it.
+---
+
+The platform loads your game client in a sandboxed iframe. Before your game can do anything with the player, it has to tell the platform that it is ready, and the platform answers with who is playing. This exchange is called the **handshake**. The client SDK does it for you in one function: `initializeGameContext`.
+
+It needs your game's entry from `catalog.json`. Without the handshake, the platform doesn't know your game has loaded and sends it nothing.
+
+## 1. Describe your game in `catalog.json`
+
+`catalog.json` lists your game and its releases. Instances use it to install your game, and your client uses the same file to tell the platform which game it is.
+
+```json title="catalog.json"
+{
+  "$schema": "https://raw.githubusercontent.com/opengames-labs/sdk/main/packages/protocol/schemas/catalog.v1.schema.json",
+  "schemaVersion": 1,
+  "games": [
+    {
+      "id": "my-game",
+      "name": "My Game",
+      "description": "A short description shown in the catalog.",
+      "homepage": "https://github.com/me/my-game",
+      "coverImage": "https://raw.githubusercontent.com/me/my-game/main/cover.png",
+      "license": "MIT",
+      "editablePermissions": [
+        {
+          "id": "startMatch",
+          "name": "Start matches",
+          "description": "Start a match for everyone in the lobby."
+        }
+      ],
+      "versions": []
+    }
+  ]
+}
+```
+
+The `$schema` line lets your editor check the file as you type. The platform ignores it.
+
+| Field                 | Required | Notes                                                                                        |
+| --------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `id`                  | Yes      | 1–64 lowercase letters, digits or hyphens. Never change it after your first release.         |
+| `name`                | Yes      | Up to 100 characters.                                                                        |
+| `description`         | No       | Up to 1000 characters.                                                                       |
+| `homepage`            | No       | `https://` URL.                                                                              |
+| `coverImage`          | No       | `https://` URL of a PNG or JPEG, 16:10. 1280×800 is recommended.                             |
+| `license`             | No       | SPDX identifier, such as `MIT` or `AGPL-3.0`.                                                |
+| `editablePermissions` | No       | In-game actions an admin can grant to individual players. See examples [here](#permissions). |
+| `versions`            | Yes      | Your releases. Can be empty until you publish the first one.                                 |
+
+Each entry in `versions` has a `version` (semantic version such as `1.2.0`), `sdkApiMajor`, the `https://` `url` of the `.tgz` archive, its `sha256` and its exact `sizeBytes`. A published version never changes: release a new version instead.
+
+## 2. Call `initializeGameContext`
+
+Install the client SDK if you haven't yet (see [Setup](/docs/building/setup#javascript--typescript-games)). Then, as early as possible when your client loads, import your catalog and pass your game's entry:
+
+```ts title="src/main.ts"
+import { initializeGameContext } from "@opengames-labs/client-sdk";
+import catalog from "../catalog.json" with { type: "json" };
+
+const game = catalog.games.find((entry) => entry.id === "my-game");
+if (!game) throw new Error("my-game is missing from catalog.json");
+
+const { identity, port } = await initializeGameContext(game);
+
+console.log(`Hello, ${identity.username}`);
+```
+
+If your catalog lists only one game, `catalog.games[0]` works too.
+
+`initializeGameContext`:
+
+1. Sends a wake signal with your game's `id` to the platform.
+2. Waits for the platform to answer with the player's identity.
+3. Resolves with the identity and a private channel (`port`) to the platform.
+
+<Callout type="warn" title="The id must match">
+  The platform only answers a wake signal whose `id` is the id of the game it
+  loaded, which is the `id` in the catalog the instance installed your game
+  from. Pass the entry from the same `catalog.json` you publish. With any other
+  id, the platform ignores the signal and the promise never resolves.
+</Callout>
+
+To catch mistakes in the file before your game starts, validate it with the schema from `@opengames-labs/protocol`:
+
+```bash
+pnpm add @opengames-labs/protocol
+```
+
+```ts
+import { catalogSchema } from "@opengames-labs/protocol";
+import rawCatalog from "../catalog.json" with { type: "json" };
+
+const catalog = catalogSchema.parse(rawCatalog); // throws with a list of problems
+```
+
+### When it doesn't resolve
+
+The promise only resolves inside an OpenGames instance. If you open your game directly in a browser tab, nothing answers and it stays pending. If your game should still start in that case, for example during local development, race it against your own timeout.
+
+The promise **rejects** only if the platform's answer arrives without a channel. That points to a platform bug, not to your game.
+
+## What you get
+
+`identity` contains:
+
+| Field              | Type       | Description                                                                   |
+| ------------------ | ---------- | ----------------------------------------------------------------------------- |
+| `username`         | `string`   | The player's display name, 1–100 characters.                                  |
+| `iconSrc`          | `string`   | Absolute URL of the player's avatar image (PNG). Use it in an `<img>`.        |
+| `game_permissions` | `string[]` | The ids from your `editablePermissions` that an admin granted to this player. |
+
+You never receive the player's email address.
+
+`port` is a [`MessagePort`](https://developer.mozilla.org/docs/Web/API/MessagePort) that connects only your game and the platform. Use it for every message after the handshake. The platform doesn't define any messages on it yet; this page will list them once it does. If you listen with `addEventListener("message", …)` instead of `port.onmessage`, call `port.start()` as well.
+
+## Permissions
+
+Some actions in your game shouldn't be open to every player, such as starting a match or changing the lobby size. Declare these as `editablePermissions` in your catalog entry:
+
+| Field         | Required | Notes                                                                                      |
+| ------------- | -------- | ------------------------------------------------------------------------------------------ |
+| `id`          | Yes      | camelCase, starting with a lowercase letter, up to 64 letters and digits. Unique per game. |
+| `name`        | Yes      | Short label the admin sees, such as `Start matches`. Up to 100 characters.                 |
+| `description` | No       | What the permission lets a player do. Up to 500 characters.                                |
+
+A game can declare up to 64 permissions. Admins of each instance decide which players get which permission in their [admin dashboard](/docs/self-hosting/admin-management/game-permissions). Your game receives the granted ids in `identity.game_permissions` and decides what each one unlocks:
+
+```ts
+const canStartMatch = identity.game_permissions.includes("startMatch");
+startButton.hidden = !canStartMatch;
+```
+
+The platform doesn't enforce these permissions; your game does. Grants are read when your game loads, so a change applies the next time the player opens the game.
+
+## The sandbox
+
+Your client runs in an iframe with `sandbox="allow-scripts"`. That means:
+
+- Scripts, `fetch` to other servers, WebSockets, canvas and WebGL work.
+- Cookies, `localStorage`, `sessionStorage` and IndexedDB don't. Accessing them throws a `SecurityError`, so keep state in memory or on your server.
+- Popups, form submissions and navigating the top window are blocked.
+
+Instances will later be able to serve games from a separate domain, which allows browser storage. See [Separate games domain](/docs/self-hosting/setup/configuration#separate-games-domain).
+
+## Unity and Godot
+
+The [Unity and Godot adapters](/docs/building/setup#unity-games) will do the handshake for engine builds. They aren't released yet. Your game still needs a `catalog.json` as described above.

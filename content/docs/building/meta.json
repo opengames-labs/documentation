@@ -3,5 +3,5 @@
   "description": "Develop and release games for OpenGames",
   "icon": "Gamepad2",
   "root": true,
-  "pages": ["index", "setup"]
+  "pages": ["index", "setup", "game-client"]
 }

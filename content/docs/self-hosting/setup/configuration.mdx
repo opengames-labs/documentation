@@ -5,6 +5,16 @@ description: Environment variables for the OpenGames app and runtime.
 
 Both services are configured with environment variables. They check their configuration at startup. If a value is invalid, the service refuses to start and the error names the variable.
 
+## Ports
+
+| Port   | Service | Carries                                                    | Variable    |
+| ------ | ------- | ---------------------------------------------------------- | ----------- |
+| `6490` | App     | Web UI, API and health endpoints. Point your reverse proxy here. | `PORT`      |
+| `6491` | Runtime | Health endpoints and runtime HTTP requests                 | `PORT`      |
+| `6492` | Runtime | Game traffic: matchmaking and gameplay WebSockets          | `GAME_PORT` |
+
+The app and the runtime each read their own `PORT`, so they can use different values. If you change a port, change the matching `-p` mapping, Kubernetes `containerPort`, Service and probe as well. The runtime refuses to start if `GAME_PORT` equals `PORT`.
+
 ## App
 
 | Variable       | Default                        | Description                                                                                          |
@@ -14,6 +24,7 @@ Both services are configured with environment variables. They check their config
 | `PORT`         | `6490`                         | HTTP port.                                                                                           |
 | `HOST`         | `0.0.0.0`                      | Address the server listens on.                                                                       |
 | `LOG_LEVEL`    | `info`                         | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.                                      |
+| `ADMIN_EMAILS` | not set                        | Emails that are always admins, separated by commas or spaces. See [Your first admin](/docs/self-hosting/admin-management/user-management#your-first-admin). |
 | `NODE_ENV`     | `production` in the image      | Leave at `production`.                                                                               |
 
 Always set `APP_ORIGIN` to the public address players use. The default only works for local testing.
@@ -42,7 +53,7 @@ Games run in a sandboxed frame inside the platform. In a single-domain setup (th
 | `LOG_LEVEL`              | `info`                           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.                     |
 | `NODE_ENV`               | `production` in the image        | Leave at `production`.                                                              |
 
-If you change `DRAIN_TIMEOUT_MS` or `FORCE_DRAIN_TIMEOUT_MS`, your container stop timeout must stay longer than both added together. See [Stopping and updating](/docs/self-hosting/setup#stopping-and-updating).
+If you change `DRAIN_TIMEOUT_MS` or `FORCE_DRAIN_TIMEOUT_MS`, your container stop timeout must stay longer than both added together. See [Stopping and updating](/docs/self-hosting/setup/installation#stopping-and-updating).
 
 ## Health endpoints
 

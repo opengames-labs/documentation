@@ -1,0 +1,5 @@
+{
+  "title": "Admin Management",
+  "defaultOpen": true,
+  "pages": ["user-management", "global-permissions", "game-permissions"]
+}
