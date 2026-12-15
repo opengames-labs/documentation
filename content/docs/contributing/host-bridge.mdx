@@ -1,0 +1,167 @@
+---
+title: Host-Bridge
+description: How the app and a game client running in the sandboxed iframe exchange data.
+---
+
+The **Host-Bridge** is the connection between the platform (the app's web UI) and a game client. The game runs in a sandboxed iframe, so the two sides can only talk through `postMessage`. A short handshake sets up a private `MessagePort`, and every later message goes through that port.
+
+This page describes the handshake as it is implemented. If you only want to use it from a game, read [Connecting your game](/docs/building/game-client).
+
+## Where the code lives
+
+| Side            | File                                                              | Role                                                                 |
+| --------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Shared contract | `sdk/packages/protocol/src/gameClient.ts`                         | Message type constants and the strict Zod schemas for both messages  |
+| Game            | `sdk/packages/client-sdk/src/clientGameContext.ts`                | `initializeGameContext()`: sends the wake signal, waits for identify |
+| App (web)       | `app/apps/web/src/features/play/host-bridge.ts`                   | `createHostBridge()`: answers the wake signal, owns the port         |
+| App (web)       | `app/apps/web/src/features/play/GameFrame.tsx`                    | The sandboxed `<iframe>`                                             |
+| App (server)    | `app/apps/server/src/features/game-permissions/`                  | `GET`/`PUT /api/v1/games/:gameId/permissions` (mock)                 |
+
+Both sides import their message schemas from `@opengames-labs/protocol`. Don't define a message shape in the app or the SDK alone.
+
+## The iframe
+
+`GameFrame` renders the game with `sandbox="allow-scripts"` and nothing else. Without `allow-same-origin`, the browser gives the frame an **opaque origin**, so `event.origin` is the string `"null"` for everything the game posts. The game:
+
+- can run scripts, but can't read the app's cookies, `localStorage` or DOM
+- can't use its own cookies, `localStorage` or IndexedDB
+- can't navigate the top window, open popups or submit forms
+
+The only way out of the frame is `window.parent.postMessage`. A separate games origin (`GAMES_ORIGIN`) will later allow `allow-same-origin` on a different domain; see [Configuration](/docs/self-hosting/setup/configuration#separate-games-domain).
+
+## Sequence
+
+```text
+ Game (iframe, origin "null")                     App (window.parent)
+ ────────────────────────────                     ───────────────────
+                                                  createHostBridge(iframe, gameId, …)
+                                                    ├─ adds a "message" listener
+                                                    └─ starts fetching the user's game permissions
+ initializeGameContext(game)
+   ├─ adds a "message" listener
+   └─ postMessage(wake, "*") ──────────────────▶  checks source, origin, schema, game_id
+                                                  waits for the permissions (or [] on error)
+                                                  new MessageChannel()
+                                                    port1 → kept by the app
+   checks source and schema  ◀──────────────────  postMessage(identify, "*", [port2])
+   resolves { identity, port: port2 }
+
+   port.postMessage(…)       ◀════ MessagePort ═══▶ handleGameMessage(data)
+```
+
+## Step 1: wake signal (game → app)
+
+When the game has loaded, `initializeGameContext()` posts the wake signal to `window.parent`:
+
+```ts
+{
+  type: "ogl:game:client:wake",   // GAME_CLIENT_WAKE_TYPE
+  game_id: "example-game",        // id from the game's catalog.json entry
+  protocolVersion: 1,
+}
+```
+
+| Field             | Schema                                                                   |
+| ----------------- | ------------------------------------------------------------------------ |
+| `type`            | Literal `ogl:game:client:wake`                                           |
+| `game_id`         | `gameIdSchema`: 1–64 lowercase letters, digits or hyphens                |
+| `protocolVersion` | Literal `1`                                                              |
+
+The target origin is `"*"`. The wake signal carries nothing secret.
+
+The app's listener accepts a message as a wake signal only if **all** of these hold. Anything else is ignored without an answer:
+
+1. `event.source` is the iframe's `contentWindow`. Messages from other windows, frames or extensions are dropped.
+2. `event.origin` is `"null"`. A frame that somehow got a real origin is not the sandboxed game.
+3. No handshake has started on this bridge yet. The bridge answers **one** wake signal only.
+4. The data passes `wakeSignalSchema`. The schema is strict, so extra keys fail it.
+5. `game_id` equals the `gameId` the bridge was created for. A game can't claim to be another game.
+
+## Step 2: identify (app → game)
+
+`createHostBridge()` starts loading the user's per-game permissions when it is created, not when the wake signal arrives, so the answer isn't delayed by a round trip. If that request fails, the game gets an empty list instead of no answer.
+
+Once the permissions are known, the app creates a `MessageChannel`, keeps `port1` and transfers `port2` along with the identify message:
+
+```ts
+target.postMessage(
+  {
+    type: "ogl:user:identify",    // USER_IDENTIFY_TYPE
+    protocolVersion: 1,
+    username: "ada",
+    iconSrc: "https://games.example.com/api/v1/avatars?hash=…&format=png&size=256",
+    locale: "en",
+    theme: "dark",
+    game_permissions: ["startMatch"],
+  },
+  "*",
+  [channel.port2],
+);
+```
+
+| Field              | Schema                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| `type`             | Literal `ogl:user:identify`                                                                |
+| `protocolVersion`  | Literal `1`                                                                                |
+| `username`         | String, 1–100 characters                                                                   |
+| `iconSrc`          | Absolute `http(s)` URL, at most 2048 characters. The avatar endpoint on the app's origin.  |
+| `locale`           | BCP 47 language tag such as `en` or `de-AT`, at most 35 characters                         |
+| `theme`            | `"light"` or `"dark"`                                                                      |
+| `game_permissions` | Up to 64 `gamePermissionIdSchema` ids from the game's `editablePermissions`, granted to this user |
+
+The message identifies **and** authorizes the user: `game_permissions` is the result of the admin's grants for this game (see [Game permissions](/docs/self-hosting/admin-management/game-permissions)). The avatar URL contains a hash of the email, not the email itself, so the game never sees the user's email address.
+
+`locale` and `theme` are what the app shows at the moment it sends the message. `theme` is never `"system"`: if the user follows their system setting, the app sends the color that resolves to. Changing either later doesn't notify a running game.
+
+The target origin is `"*"` because an opaque origin can't be named as a target. The message is posted to the exact `contentWindow` that sent the wake signal, and the app checked in step 1 that it came from there.
+
+If the bridge is disposed while the permissions are still loading, no identify message is sent.
+
+## Step 3: the game accepts identify
+
+The SDK's listener accepts the identify message only if:
+
+1. `event.source` is `window.parent`. Only the embedding app may identify the user.
+2. The data passes `userIdentifySchema` (strict, like the wake signal).
+
+Messages that fail these checks are ignored and the SDK keeps waiting. On the first valid message, the SDK removes its listener. If the message has no port in `event.ports[0]`, the promise **rejects**; otherwise it resolves with:
+
+```ts
+interface GameContext {
+  identity: UserIdentify; // the validated identify message
+  port: MessagePort;      // port2, for all further messages
+}
+```
+
+## After the handshake
+
+All further traffic uses the `MessagePort`, not `window.postMessage`:
+
+- **It's private.** Only the two ends of the channel see the messages. Other scripts listening for `message` on either window don't.
+- **No per-message checks of origin or source are needed.** Owning the port is the proof of who's on the other end.
+
+On the app side, the port's `onmessage` passes every message's data to the `handleGameMessage` callback given to `createHostBridge()`. The protocol defines no message types after the handshake yet.
+
+When you add one:
+
+1. Add a strict Zod schema and a `type` constant (prefixed `ogl:`) to `sdk/packages/protocol/src/gameClient.ts` and export it from the package's `index.ts`.
+2. Parse every incoming message with its schema on the receiving side. Treat data from the game as untrusted: it's third-party code.
+3. Add tests next to the code: `protocol/src/gameClient.test.ts` for the schema, `host-bridge.test.ts` for the app.
+
+A breaking change to an existing message needs a new `protocolVersion`. Both sides currently accept only `1`.
+
+## Teardown
+
+`HostBridge.dispose()`:
+
+- aborts the permissions request
+- removes the `message` listener
+- closes the app's port
+
+Because a bridge answers only one wake signal, a game that reloads inside the same frame gets no second answer. Dispose the bridge and create a new one when the frame reloads or shows another game.
+
+<Callout type="warn" title="Mocked parts">
+  The permissions endpoint keeps grants in the server's memory and has no authentication: anyone can read or change
+  anyone's grants, and the user is chosen by the `email` query parameter. Accounts and sessions only exist in the
+  browser for now. Replace both before relying on `game_permissions` for anything that matters.
+</Callout>

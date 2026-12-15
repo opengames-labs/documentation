@@ -1,0 +1,31 @@
+---
+title: Game permissions
+description: Grant people the in-game actions that each game offers.
+---
+
+Games can offer permissions of their own, for actions inside the game that shouldn't be open to every player. The game's builder declares them in the game's catalog, and you decide who gets them on your instance. For example, a game might offer:
+
+| Permission           | Name              | Description                               |
+| -------------------- | ----------------- | ----------------------------------------- |
+| `startMatch`         | Start matches     | Start a match for everyone in the lobby.  |
+| `modifyMaxLobbySize` | Change lobby size | Change how many players can join a lobby. |
+
+## Granting game permissions
+
+1. In the **Users** tab of the [admin dashboard](/docs/self-hosting/admin-management), click the key button in the person's row.
+2. The dialog lists every game that offers permissions, each with its permissions. Tick the ones this person should have.
+3. Changes save immediately. Click **Done** to close the dialog.
+
+Nobody has a game permission until you grant it, and admins aren't granted them automatically either. Grant them to yourself like to anyone else.
+
+When the person opens the game, the platform tells the game which of its permissions they have. A change applies the next time they open the game.
+
+## Keep in mind
+
+- **The game decides what a permission does.** OpenGames only passes the list on. The name and description in the dialog are written by the game's builder, so check them before you grant anything.
+- **Each game has its own set.** Granting `startMatch` in one game has no effect in another game, even if both use the same id.
+- **Games without permissions don't appear** in the dialog. If no installed game offers any, the dialog says so.
+
+The built-in **Debug game** offers the two example permissions above, so you can try the dialog before you install any game.
+
+Builders: [Connecting your game](/docs/building/game-client#permissions) explains how to declare permissions in your catalog.

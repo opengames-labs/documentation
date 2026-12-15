@@ -1,0 +1,55 @@
+---
+title: Admin Management
+description: Decide who can do what on your instance, and which games it offers.
+---
+
+You manage your instance in the admin dashboard. Open it at `/admin` on your instance, for example `https://games.example.com/admin`. Only admins can open it. Everyone else sees an "Admins only" page.
+
+The dashboard has two tabs:
+
+- **Users:** everyone who has signed up, their role, and their permissions in each game.
+- **Games:** the games installed on your instance. See [Games](#games).
+
+## Users and permissions
+
+Permissions work on two levels:
+
+| Level                                                                  | Decides                                  | Defined by                                | Set in the dashboard by      |
+| ---------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------- | ---------------------------- |
+| [Global permissions](/docs/self-hosting/admin-management/global-permissions) | What a person can do **on the platform** | OpenGames                                 | Choosing the person's role   |
+| [Game permissions](/docs/self-hosting/admin-management/game-permissions)     | What a person can do **inside one game** | The game's builder, in the game's catalog | Ticking permissions per game |
+
+<Cards>
+  <Card
+    title="User management"
+    href="/docs/self-hosting/admin-management/user-management"
+    description="Become the first admin, find people and change their role."
+  />
+  <Card
+    title="Global permissions"
+    href="/docs/self-hosting/admin-management/global-permissions"
+    description="The roles and what each one allows on the platform."
+  />
+  <Card
+    title="Game permissions"
+    href="/docs/self-hosting/admin-management/game-permissions"
+    description="Grant people the actions a game offers, game by game."
+  />
+</Cards>
+
+## Games
+
+The **Games** tab is where you add games to your instance:
+
+1. Paste the link to a game's `catalog.json`, for example `https://raw.githubusercontent.com/owner/game/main/catalog.json`, and click **Check link**.
+2. The dashboard checks the catalog against the OpenGames catalog format and shows the games in it, with their versions, licenses and the SDK version they need.
+3. Pick a game and click **Download**. It is listed under **Installed** once it's ready.
+
+You can uninstall a game from the same list. Players then can't start it any more, and you can install it again from its catalog link later.
+
+<Callout type="warn" title="Only install games you trust">
+  Games contain third-party code that runs in your players' browsers and on your
+  runtime. OpenGames doesn't review them. Read [Malicious
+  Plugins](/docs/building#how-a-game-runs-on-opengames) before you install
+  anything.
+</Callout>

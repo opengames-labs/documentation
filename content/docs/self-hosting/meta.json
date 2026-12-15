@@ -3,5 +3,5 @@
   "description": "Run OpenGames on your own server or cluster",
   "icon": "Server",
   "root": true,
-  "pages": ["index", "setup", "configuration"]
+  "pages": ["index", "setup", "admin-management"]
 }

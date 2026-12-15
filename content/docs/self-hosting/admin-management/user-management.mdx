@@ -1,0 +1,38 @@
+---
+title: User management
+description: Become the first admin, find the people on your instance and change their role.
+---
+
+## Your first admin
+
+List your own email address in `ADMIN_EMAILS` to become the first admin. The app accepts several addresses, separated by commas or spaces:
+
+```bash
+ADMIN_EMAILS=you@example.com,friend@example.com
+```
+
+Accounts listed there are always admins. Their role is locked in the dashboard, so nobody can demote them by accident; remove an address from `ADMIN_EMAILS` to take the role away. Once you are an admin, you can promote other people from the dashboard.
+
+<Callout type="warn" title="Preview: set before building">
+  While accounts are still a preview, `ADMIN_EMAILS` is read when the web UI is
+  **built**, not when the container starts, and the list ends up in the web
+  bundle. Setting it on the prebuilt image has no effect. Set it in `.env`
+  before you build the app from source. This changes once the server manages
+  accounts.
+</Callout>
+
+## The Users tab
+
+The **Users** tab of the [admin dashboard](/docs/self-hosting/admin-management) lists everyone who has signed up, with their email address, the date they joined and their role. Use the search field to filter by email.
+
+For each person you can:
+
+- **Change the role** with the role selector. The change applies right away. See [Global permissions](/docs/self-hosting/admin-management/global-permissions) for what each role allows.
+- **Edit their game permissions** with the key button at the end of the row. See [Game permissions](/docs/self-hosting/admin-management/game-permissions).
+
+## Locked roles
+
+Some roles can't be changed from the dashboard. A lock icon replaces the role selector; hover it to see the reason:
+
+- **Your own role.** You can't change it, so an instance can't lose its last admin by accident. Ask another admin.
+- **Accounts in `ADMIN_EMAILS`.** They are always admins. Change the variable instead.

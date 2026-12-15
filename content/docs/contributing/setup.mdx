@@ -62,6 +62,25 @@ pnpm install
 pnpm run build
 ```
 
+## Ports
+
+These are the ports you meet during local development and when working on the cluster:
+
+| Port   | Used by                          | Purpose                                                                                                 | Change with                     |
+| ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `5173` | App, Vite dev server (`app/apps/web`) | Web UI with hot reload. Open this one during `pnpm dev`. It proxies `/api`, `/healthz`, `/readyz`, `/socket.io` and `/ws` to the Fastify server. | Vite's `--port` flag            |
+| `6490` | App, Fastify server (`app/apps/server`) | App API and health endpoints. In production it also serves the built web UI.                         | `PORT` in `app/.env`            |
+| `6491` | Runtime, Fastify server          | `/healthz`, `/readyz` and runtime HTTP routes                                                            | `PORT` in `runtime/.env`        |
+| `6492` | Runtime, Colyseus                | Matchmaking and gameplay WebSockets                                                                      | `GAME_PORT` in `runtime/.env`   |
+| `3000` | Documentation (Next.js)          | Documentation site during `pnpm dev`                                                                     | Next.js `--port` flag           |
+| `8080` | Your machine, `kubectl port-forward` | Local end of the port-forward to the cluster's `opengames` Service (Service port `80`, container port `8080`) | The port-forward command        |
+| `6443` | Cluster, over the VPN            | Kubernetes API, used by `kubectl`                                                                        | Not configurable                |
+| `53`   | Cluster, over the VPN            | DNS                                                                                                      | Not configurable                |
+
+The defaults don't overlap, so the app, the runtime and the documentation can all run at the same time.
+
+If you change the app's `PORT`, the Vite proxy follows it, because it reads `PORT` from `app/.env`. `APP_ORIGIN` in `app/.env.example` points at the Vite dev server (`http://localhost:5173`). If you open the app on another port, update it. The runtime refuses to start if `GAME_PORT` equals `PORT`.
+
 ## Before you open a pull request
 
 `app`, `runtime` and `sdk` use the same commands. Run them from the repository root:
