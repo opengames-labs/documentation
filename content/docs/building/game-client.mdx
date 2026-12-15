@@ -109,9 +109,18 @@ The promise **rejects** only if the platform's answer arrives without a channel.
 | ------------------ | ---------- | ----------------------------------------------------------------------------- |
 | `username`         | `string`   | The player's display name, 1–100 characters.                                  |
 | `iconSrc`          | `string`   | Absolute URL of the player's avatar image (PNG). Use it in an `<img>`.        |
+| `locale`           | `string`   | The player's language as a BCP 47 tag. Instances currently send `en` or `de`. |
+| `theme`            | `string`   | `"light"` or `"dark"`, matching what the player sees on the platform.         |
 | `game_permissions` | `string[]` | The ids from your `editablePermissions` that an admin granted to this player. |
 
 You never receive the player's email address.
+
+Use `locale` and `theme` to make your game match the platform from the first frame. Fall back to a default language if you don't support the player's. Both are read once, when your game loads: if the player changes them while playing, your game isn't told.
+
+```ts
+document.documentElement.lang = identity.locale;
+document.documentElement.style.colorScheme = identity.theme;
+```
 
 `port` is a [`MessagePort`](https://developer.mozilla.org/docs/Web/API/MessagePort) that connects only your game and the platform. Use it for every message after the handshake. The platform doesn't define any messages on it yet; this page will list them once it does. If you listen with `addEventListener("message", …)` instead of `port.onmessage`, call `port.start()` as well.
 

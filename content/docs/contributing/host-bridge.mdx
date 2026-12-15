@@ -90,6 +90,8 @@ target.postMessage(
     protocolVersion: 1,
     username: "ada",
     iconSrc: "https://games.example.com/api/v1/avatars?hash=…&format=png&size=256",
+    locale: "en",
+    theme: "dark",
     game_permissions: ["startMatch"],
   },
   "*",
@@ -103,9 +105,13 @@ target.postMessage(
 | `protocolVersion`  | Literal `1`                                                                                |
 | `username`         | String, 1–100 characters                                                                   |
 | `iconSrc`          | Absolute `http(s)` URL, at most 2048 characters. The avatar endpoint on the app's origin.  |
+| `locale`           | BCP 47 language tag such as `en` or `de-AT`, at most 35 characters                         |
+| `theme`            | `"light"` or `"dark"`                                                                      |
 | `game_permissions` | Up to 64 `gamePermissionIdSchema` ids from the game's `editablePermissions`, granted to this user |
 
 The message identifies **and** authorizes the user: `game_permissions` is the result of the admin's grants for this game (see [Game permissions](/docs/self-hosting/admin-management/game-permissions)). The avatar URL contains a hash of the email, not the email itself, so the game never sees the user's email address.
+
+`locale` and `theme` are what the app shows at the moment it sends the message. `theme` is never `"system"`: if the user follows their system setting, the app sends the color that resolves to. Changing either later doesn't notify a running game.
 
 The target origin is `"*"` because an opaque origin can't be named as a target. The message is posted to the exact `contentWindow` that sent the wake signal, and the app checked in step 1 that it came from there.
 
